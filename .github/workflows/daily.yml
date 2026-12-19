@@ -1,38 +1,38 @@
 name: ModelScope Daily
 
 on:
-  # schedule:
-  #   - cron: "30 0 * * *"
+  schedule:
+    - cron: '17 0 * * *'   # UTC 00:17 = 北京 08:17
+    - cron: '17 4 * * *'   # UTC 04:17 = 北京 12:17，补跑，接口幂等
   workflow_dispatch:
 
 permissions:
-  contents: read
-
-concurrency:
-  group: ModelScope-Daily
-  cancel-in-progress: false
+  contents: write
 
 jobs:
-  run:
+  sign:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      TZ: Asia/Shanghai
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - run: pip install -r requirements.txt
-      - name: Run ModelScope Daily
+          python-version: '3.11'
+
+      - name: 装依赖
+        run: pip install -r requirements.txt
+
+      - name: 签到
         env:
-          MODELSCOPE_CN_TOKENS: ${{ secrets.MODELSCOPE_CN_TOKENS }}
-          MODELSCOPE_INTL_TOKENS: ${{ secrets.MODELSCOPE_INTL_TOKENS }}
           MODELSCOPE_CN_TOKEN: ${{ secrets.MODELSCOPE_CN_TOKEN }}
-          MODELSCOPE_INTL_TOKEN: ${{ secrets.MODELSCOPE_INTL_TOKEN }}
-          MODELSCOPE_PROXY: ${{ secrets.MODELSCOPE_PROXY }}
-          PLUSPLUS_TOKEN: ${{ secrets.PLUSPLUS_TOKEN }}
-          BARK_URL: ${{ secrets.BARK_URL }}
-          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
-          DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
         run: python modelscope_daily.py
+
+      - name: 保活
+        if: github.event_name == 'schedule'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > .alive
+          git add .alive
+          git commit -m "keepalive" || exit 0
+          git push
