@@ -2,7 +2,7 @@ name: ModelScope Daily
 
 on:
   schedule:
-    - cron: '17 0 * * *'   # UTC 00:17 = 北京 08:17
+    - cron: '0 22 * * *'   # UTC 22:00 = 北京次日 06:00
     - cron: '17 4 * * *'   # UTC 04:17 = 北京 12:17，补跑，接口幂等
   workflow_dispatch:
 
